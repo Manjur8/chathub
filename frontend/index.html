@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Chat</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 0;
+        }
+        #chat {
+            width: 80%;
+            max-width: 600px;
+            height: 400px;
+            border: 1px solid #ccc;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            padding: 10px;
+        }
+        #message {
+            width: 80%;
+            max-width: 600px;
+            padding: 10px;
+        }
+        .my-message {
+            text-align: right;
+            background-color: #d1e7dd;
+            padding: 5px;
+            margin: 5px 0;
+            border-radius: 10px;
+        }
+
+        .other-message {
+            text-align: left;
+            background-color: #f8d7da;
+            padding: 5px;
+            margin: 5px 0;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>WebSocket Chat</h1>
+    <div id="chat"></div>
+    <input type="text" id="message" placeholder="Type a message...">
+    <script>
+        const chat = document.getElementById('chat');
+        const messageInput = document.getElementById('message');
+
+        const ws = new WebSocket('ws://localhost:8080');
+        const clientId = Date.now(); // Unique identifier for the client
+
+        ws.onmessage = (event) => {
+            if (event.data instanceof Blob) {
+                event.data.text().then((text) => {
+                    const parsedMessage = JSON.parse(text);
+                    if (parsedMessage.clientId !== clientId) {
+                        const message = document.createElement('div');
+                        message.textContent = parsedMessage.text;
+                        message.className = 'other-message';
+                        chat.appendChild(message);
+                        chat.scrollTop = chat.scrollHeight;
+                    }
+                });
+            } else {
+                const parsedMessage = JSON.parse(event.data);
+                if (parsedMessage.clientId !== clientId) {
+                    const message = document.createElement('div');
+                    message.textContent = parsedMessage.text;
+                    message.className = 'other-message';
+                    chat.appendChild(message);
+                    chat.scrollTop = chat.scrollHeight;
+                }
+            }
+        };
+
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && messageInput.value.trim() !== '') {
+                const message = document.createElement('div');
+                message.textContent = messageInput.value;
+                message.className = 'my-message';
+                chat.appendChild(message);
+                chat.scrollTop = chat.scrollHeight;
+
+                const messageData = {
+                    clientId: clientId,
+                    text: messageInput.value
+                };
+
+                ws.send(JSON.stringify(messageData));
+                messageInput.value = '';
+            }
+        });
+    </script>
+</body>
+</html>
